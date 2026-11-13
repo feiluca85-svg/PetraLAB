@@ -231,14 +231,22 @@ export default function ParentDashboard({
             t.subject.toLowerCase().includes(gradeItem.subject?.toLowerCase())
           );
           const tutorId = matchingTutor ? matchingTutor.id : "generico";
+          const preExisting = subjectsMemory[tutorId]?.grades || [];
           const mem = updatedMemMap[tutorId] || { grades: [], weaknesses: [] };
+          const newDate = gradeItem.date || new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+          const newTopic = (gradeItem.topic || "").trim() || "Voto importato da Nuvola";
           
-          const isDup = mem.grades?.some((g: any) => g.grade === gradeItem.grade && g.topic === gradeItem.topic);
+          const isDup = preExisting.some((g: any) =>
+            g.grade === gradeItem.grade &&
+            (g.date || "").trim().toLowerCase() === newDate.trim().toLowerCase() &&
+            (g.topic || "").trim().toLowerCase() === newTopic.toLowerCase()
+          );
           if (!isDup) {
             const newGrade = {
               grade: gradeItem.grade,
-              topic: gradeItem.topic || "Voto importato da Nuvola",
-              date: gradeItem.date || new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" })
+              topic: newTopic,
+              date: newDate,
+              originalSubject: gradeItem.subject || "Materia non specificata"
             };
             updatedMemMap[tutorId] = { ...mem, grades: [...(mem.grades || []), newGrade] };
             gradesAdded++;
@@ -363,14 +371,21 @@ export default function ParentDashboard({
               t.subject.toLowerCase().includes(gradeItem.subject?.toLowerCase())
             );
             const tutorId = matchingTutor ? matchingTutor.id : "generico";
+            const preExisting = subjectsMemory[tutorId]?.grades || [];
             const mem = updatedMemMap[tutorId] || { grades: [], weaknesses: [] };
+            const newDate = gradeItem.date || new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+            const newTopic = (gradeItem.topic || "").trim() || "Voto da registro";
             
-            const isDup = mem.grades?.some((g: any) => g.grade === gradeItem.grade && g.topic === gradeItem.topic);
+            const isDup = preExisting.some((g: any) =>
+              g.grade === gradeItem.grade &&
+              (g.date || "").trim().toLowerCase() === newDate.trim().toLowerCase() &&
+              (g.topic || "").trim().toLowerCase() === newTopic.toLowerCase()
+            );
             if (!isDup) {
               const newGrade = {
                 grade: gradeItem.grade,
-                topic: gradeItem.topic || "Voto da registro",
-                date: gradeItem.date || new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" }),
+                topic: newTopic,
+                date: newDate,
                 originalSubject: gradeItem.subject || "Materia non specificata"
               };
               updatedMemMap[tutorId] = { ...mem, grades: [...(mem.grades || []), newGrade] };

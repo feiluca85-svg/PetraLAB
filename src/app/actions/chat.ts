@@ -280,7 +280,9 @@ REGOLE CRUCIALI PER LE MATERIE E I COMPITI:
 6. Usa "Prossima lezione" SOLO E SOLTANTO se nello screenshot è esplicitamente scritto "Prossima lezione" o se non c'è assolutamente alcun giorno/data specificato in tutta la schermata.
 
 REGOLE PER I VOTI:
+- NON SALTARE NESSUN VOTO! Se per la stessa materia (es. Tecnologia, Matematica, Italiano) ci sono 2 o più voti nello screenshot (anche con lo stesso punteggio o nella stessa data), estraili TUTTI come elementi separati in "gradesItems".
 - Se vedi voti o valutazioni (es. "7½" diventa "7.5", "8-", "6+"), inseriscili in "gradesItems".
+- DESCRIZIONE DEL VOTO ("topic"): Estrai SEMPRE la descrizione completa, l'argomento, la nota del docente o il tipo di prova (es. "Scritto - Proiezioni ortogonali", "Orale - Il Risorgimento", "Tavola 3", "Pratico"). NON lasciare "topic" vuoto o generico se nell'immagine c'è un testo descrittivo associato al voto!
 
 Rispondi ESATTAMENTE E SOLO con un JSON valido con questa struttura (nessun blocco markdown):
 {
