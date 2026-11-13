@@ -2553,7 +2553,7 @@ export default function Chat({
                   Object.entries(subjectsMemory || {}).forEach(([subjectOrId, data]) => {
                      const mem = data as any;
                      if (mem.grades && Array.isArray(mem.grades) && mem.grades.length > 0) {
-                        mem.grades.forEach((g: any) => {
+                        mem.grades.forEach((g: any, gOriginalIdx: number) => {
                            let subjectName = subjectOrId;
                            const foundTutor = tutors.find(t => t.id === subjectOrId);
                            if (foundTutor) {
@@ -2568,7 +2568,7 @@ export default function Chat({
                            
                            subjectName = subjectName.charAt(0).toUpperCase() + subjectName.slice(1);
                            if (!groupedGrades[subjectName]) groupedGrades[subjectName] = [];
-                           groupedGrades[subjectName].push({...g, originalId: subjectOrId});
+                           groupedGrades[subjectName].push({...g, originalId: subjectOrId, _gradeIdx: gOriginalIdx});
                         });
                      }
                   });
@@ -2642,9 +2642,34 @@ export default function Chat({
                                             <span className={`font-bold text-[17px] ${isPos ? (isDarkMode ? 'text-[#25D366]' : 'text-[#118B44]') : (isDarkMode ? 'text-[#F15C6D]' : 'text-[#D82E3F]')}`}>
                                               {g.grade}
                                             </span>
-                                            <span className={`text-[12px] font-semibold ${isDarkMode ? 'text-[#8696A0]' : 'text-slate-400'}`}>
-                                              {g.date || "Recente"}
-                                            </span>
+                                            <div className="flex items-center gap-2">
+                                              <span className={`text-[12px] font-semibold ${isDarkMode ? 'text-[#8696A0]' : 'text-slate-400'}`}>
+                                                {g.date || "Recente"}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                onClick={async (e) => {
+                                                  e.stopPropagation();
+                                                  if (!confirm(`Vuoi eliminare questo voto (${g.grade}) di ${subject}?`)) return;
+                                                  const memKey = g.originalId;
+                                                  const currentMem = subjectsMemory[memKey];
+                                                  if (!currentMem || !Array.isArray(currentMem.grades)) return;
+                                                  const updatedGrades = currentMem.grades.filter((_: any, idx: number) => idx !== g._gradeIdx);
+                                                  const updatedMemory = {
+                                                    ...subjectsMemory,
+                                                    [memKey]: { ...currentMem, grades: updatedGrades }
+                                                  };
+                                                  setSubjectsMemory(updatedMemory);
+                                                  await setDoc(doc(db, "petralab_users", "studente_demo"), { subjectsMemory: updatedMemory }, { merge: true });
+                                                }}
+                                                className={`p-1 rounded-lg text-xs opacity-60 hover:opacity-100 transition-opacity cursor-pointer ${
+                                                  isDarkMode ? "hover:bg-[#111B21] text-red-400" : "hover:bg-red-50 text-red-500"
+                                                }`}
+                                                title="Elimina voto"
+                                              >
+                                                🗑️
+                                              </button>
+                                            </div>
                                           </div>
                                           {g.topic && (
                                             <p className={`text-[14px] leading-snug ${isDarkMode ? 'text-gray-300' : 'text-slate-600'}`}>
