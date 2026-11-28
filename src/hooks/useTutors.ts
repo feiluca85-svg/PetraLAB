@@ -30,7 +30,7 @@ export function useTutors() {
       } else if (
         existingEnigmista &&
         enigmistaTutor &&
-        !existingEnigmista.prompt.includes("COME FUNZIONA UN VERO REBUS")
+        !existingEnigmista.prompt.includes("LISTA DEI REBUS VERIFICATI DISPONIBILI")
       ) {
         // Aggiorna automaticamente il vecchio prompt di Leo alla versione classica Settimana Enigmistica
         const updatedEnigmista = {
