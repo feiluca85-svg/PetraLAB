@@ -16,19 +16,31 @@ export function useTutors() {
 
       // Se il nuovo tutor Enigmista ("enigmista") non è ancora presente su Firestore e non è stato rimosso manualmente,
       // lo aggiungiamo automaticamente una prima volta così appare subito in chat.
-      const hasEnigmista = loadedTutors.some((t) => t.id === "enigmista");
+      const existingEnigmista = loadedTutors.find((t) => t.id === "enigmista");
+      const enigmistaTutor = TUTORS.find((t) => t.id === "enigmista");
       const alreadySeeded =
         typeof window !== "undefined" && localStorage.getItem("petralab_enigmista_seeded") === "1";
 
-      if (!hasEnigmista && !alreadySeeded) {
-        const enigmistaTutor = TUTORS.find((t) => t.id === "enigmista");
-        if (enigmistaTutor) {
-          loadedTutors.push(enigmistaTutor);
-          if (typeof window !== "undefined") {
-            localStorage.setItem("petralab_enigmista_seeded", "1");
-          }
-          setDoc(doc(db, "petralab_tutors", "enigmista"), enigmistaTutor).catch(console.error);
+      if (!existingEnigmista && !alreadySeeded && enigmistaTutor) {
+        loadedTutors.push(enigmistaTutor);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("petralab_enigmista_seeded", "1");
         }
+        setDoc(doc(db, "petralab_tutors", "enigmista"), enigmistaTutor).catch(console.error);
+      } else if (
+        existingEnigmista &&
+        enigmistaTutor &&
+        !existingEnigmista.prompt.includes("COME FUNZIONA UN VERO REBUS")
+      ) {
+        // Aggiorna automaticamente il vecchio prompt di Leo alla versione classica Settimana Enigmistica
+        const updatedEnigmista = {
+          ...existingEnigmista,
+          prompt: enigmistaTutor.prompt,
+          greeting: enigmistaTutor.greeting,
+        };
+        const idx = loadedTutors.findIndex((t) => t.id === "enigmista");
+        if (idx !== -1) loadedTutors[idx] = updatedEnigmista;
+        setDoc(doc(db, "petralab_tutors", "enigmista"), updatedEnigmista, { merge: true }).catch(console.error);
       }
 
       setTutors(loadedTutors);

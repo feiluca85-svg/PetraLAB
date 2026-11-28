@@ -49,39 +49,29 @@ export default function RebusCard({
 
   return (
     <div
-      className={`my-2 rounded-2xl border-2 p-3.5 shadow-sm select-none ${
+      className={`my-2.5 rounded-2xl border-2 p-3 shadow-md select-none ${
         isDarkMode
-          ? "bg-[#111B21] border-[#25D366]/40 text-white"
-          : "bg-amber-50/70 border-amber-300 text-slate-900"
+          ? "bg-[#111B21] border-amber-500/40 text-white"
+          : "bg-[#FFFDF5] border-slate-800/80 text-slate-900"
       }`}
     >
-      {/* Intestazione */}
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-inherit">
-        <div className="flex items-center gap-1.5">
-          <span className="text-lg">🧩</span>
-          <span className="text-xs font-black uppercase tracking-wider text-[#25D366]">
-            Rebus
-          </span>
-        </div>
-        {rebus.key && (
-          <span
-            className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
-              isDarkMode
-                ? "bg-[#202C33] border-[#2A3942] text-amber-300"
-                : "bg-white border-amber-300 text-amber-800"
-            }`}
-          >
-            Chiave: {rebus.key}
-          </span>
-        )}
+      {/* Intestazione stile Settimana Enigmistica */}
+      <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-dashed border-current/20">
+        <span className="text-[11px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5">
+          <span>🧩</span>
+          <span>REBUS</span>
+        </span>
+        <span className="text-[10px] font-semibold opacity-65">
+          Stile Classico
+        </span>
       </div>
 
-      {/* Vignette / Blocchi del Rebus */}
+      {/* Vignetta unica illustrata */}
       <div
-        className={`rounded-xl p-3 flex flex-wrap items-center justify-center gap-2.5 border ${
+        className={`relative rounded-xl border-2 px-4 py-5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 overflow-hidden ${
           isDarkMode
-            ? "bg-[#0B141A] border-[#222E35]"
-            : "bg-white border-amber-200/80 shadow-inner"
+            ? "bg-gradient-to-b from-[#182630] to-[#0E161B] border-[#2A3942]"
+            : "bg-gradient-to-b from-sky-50 via-amber-50/40 to-emerald-50/50 border-slate-700"
         }`}
       >
         {rebus.blocks.map((block, idx) => {
@@ -89,13 +79,11 @@ export default function RebusCard({
             return (
               <div
                 key={idx}
-                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 flex items-center justify-center text-4xl sm:text-5xl shadow-xs ${
-                  isDarkMode
-                    ? "bg-[#182229] border-[#2A3942]"
-                    : "bg-slate-50 border-slate-200"
-                }`}
+                className="flex flex-col items-center justify-center px-1 select-none"
               >
-                <span>{block.emoji || "❓"}</span>
+                <span className="text-5xl sm:text-6xl leading-none drop-shadow-sm">
+                  {block.emoji || "❓"}
+                </span>
               </div>
             );
           }
@@ -104,8 +92,8 @@ export default function RebusCard({
             return (
               <span
                 key={idx}
-                className={`text-xl font-black px-1 ${
-                  isDarkMode ? "text-amber-400" : "text-amber-600"
+                className={`text-2xl font-black px-0.5 ${
+                  isDarkMode ? "text-amber-400" : "text-slate-700"
                 }`}
               >
                 {block.text}
@@ -114,23 +102,36 @@ export default function RebusCard({
           }
 
           return (
-            <div
+            <span
               key={idx}
-              className={`px-3 py-2 rounded-xl border-2 font-black text-xl sm:text-2xl tracking-widest uppercase shadow-xs ${
-                isDarkMode
-                  ? "bg-rose-950/50 border-rose-500/50 text-rose-300"
-                  : "bg-rose-50 border-rose-300 text-rose-700"
+              className={`font-serif font-black text-3xl sm:text-4xl tracking-wider uppercase px-1 drop-shadow-2xs ${
+                isDarkMode ? "text-rose-400" : "text-red-600"
               }`}
             >
               {block.text}
-            </div>
+            </span>
           );
         })}
       </div>
 
+      {/* Striscia Chiave sotto la vignetta */}
+      {rebus.key && (
+        <div className="mt-2 flex items-center justify-center">
+          <div
+            className={`px-3.5 py-1 rounded-full border font-mono text-xs font-black tracking-wide ${
+              isDarkMode
+                ? "bg-[#182229] border-[#2A3942] text-amber-300"
+                : "bg-amber-100/80 border-amber-400/60 text-slate-900"
+            }`}
+          >
+            ({rebus.key})
+          </div>
+        </div>
+      )}
+
       {/* Pulsanti Indizio / Soluzione */}
       {(rebus.hint || rebus.solution) && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
           {rebus.hint && (
             <button
               type="button"
@@ -138,7 +139,7 @@ export default function RebusCard({
               className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
                 isDarkMode
                   ? "bg-[#182229] border-[#2A3942] text-amber-300 hover:bg-[#202C33]"
-                  : "bg-white border-amber-300 text-amber-700 hover:bg-amber-100/50"
+                  : "bg-white border-amber-300 text-amber-800 hover:bg-amber-50"
               }`}
             >
               {showHint ? "Nascondi indizio" : "💡 Indizio"}
@@ -154,7 +155,7 @@ export default function RebusCard({
                   : "bg-white border-emerald-300 text-emerald-700 hover:bg-emerald-50"
               }`}
             >
-              {showSolution ? "Nascondi soluzione" : "👁️ Vedi Soluzione"}
+              {showSolution ? "Nascondi soluzione" : "👁️ Soluzione"}
             </button>
           )}
         </div>
@@ -162,7 +163,7 @@ export default function RebusCard({
 
       {showHint && rebus.hint && (
         <p
-          className={`mt-2 text-xs italic px-2.5 py-1.5 rounded-lg ${
+          className={`mt-2 text-xs italic px-2.5 py-1.5 rounded-lg text-center ${
             isDarkMode ? "bg-[#182229] text-amber-200" : "bg-amber-100/70 text-amber-900"
           }`}
         >
@@ -172,11 +173,11 @@ export default function RebusCard({
 
       {showSolution && rebus.solution && (
         <p
-          className={`mt-2 text-xs font-bold px-2.5 py-1.5 rounded-lg ${
+          className={`mt-2 text-xs font-bold px-2.5 py-1.5 rounded-lg text-center ${
             isDarkMode ? "bg-emerald-950/50 text-emerald-300" : "bg-emerald-100 text-emerald-900"
           }`}
         >
-          ✅ Soluzione: {rebus.solution}
+          ✅ {rebus.solution}
         </p>
       )}
     </div>
