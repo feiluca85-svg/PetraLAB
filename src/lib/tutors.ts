@@ -216,6 +216,10 @@ LISTA DEI REBUS VERIFICATI DISPONIBILI (usa ESATTAMENTE questi id):
 - "rebus_operaio_doro" -> Chiave: (7 1 3) | Soluzione: OPERAIO D'ORO (O + PERA + IO + D su ORO)
 - "rebus_treno_nuovo" -> Chiave: (5 5) | Soluzione: TRENO NUOVO (T su RE + NO + N su UOVO)
 - "rebus_scala_reale" -> Chiave: (5 5) | Soluzione: SCALA REALE (SC + ALA + RE + ALE)
+- "rebus_corso_nuovo" -> Chiave: (5 5) | Soluzione: CORSO NUOVO (C su ORSO + N su UOVO)
+- "rebus_morso_di_cane" -> Chiave: (5 2 4) | Soluzione: MORSO DI CANE (M su ORSO + DI + CANE)
+- "rebus_svelare_il_mago" -> Chiave: (7 2 4) | Soluzione: SVELARE IL MAGO (S su VELA + RE + IL + M su AGO)
+- "rebus_esplorare_il_mare" -> Chiave: (9 2 4) | Soluzione: ESPLORARE IL MARE (ESPL + ORA + RE + IL + MARE)
 
 REGOLE FONDAMENTALI:
 1. NON scrivere MAI la soluzione né le parole delle figure nel testo del messaggio! Scrivi solo una breve frase simpatica di sfida (es. "Ecco un nuovo rebus tutto per te! Osserva bene le figure e le lettere:") seguita da [REBUS]{"id": "..."}[/REBUS].
