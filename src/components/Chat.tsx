@@ -5,6 +5,7 @@ import Link from "next/link";
 import { sendMessage, parseNuvolaScreenshot } from "@/app/actions/chat";
 import { Content } from "@google/generative-ai";
 import ReactMarkdown from "react-markdown";
+import RebusCard, { extractRebusFromText } from "./RebusCard";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -3463,16 +3464,26 @@ export default function Chat({
                     </div>
                   )}
 
-                  {msg.text && (
-                    <div className={msg.role === "model" ? `prose prose-sm leading-snug max-w-none ${isDarkMode ? 'prose-invert prose-emerald' : 'prose-emerald'}` : ""}>
-                      <ReactMarkdown 
-                        remarkPlugins={[remarkGfm, remarkMath]} 
-                        rehypePlugins={[rehypeKatex]}
-                      >
-                        {msg.text}
-                      </ReactMarkdown>
-                    </div>
-                  )}
+                  {msg.text && (() => {
+                    const { cleanText, rebus } = msg.role === "model"
+                      ? extractRebusFromText(msg.text)
+                      : { cleanText: msg.text, rebus: null };
+                    return (
+                      <>
+                        {cleanText && (
+                          <div className={msg.role === "model" ? `prose prose-sm leading-snug max-w-none ${isDarkMode ? 'prose-invert prose-emerald' : 'prose-emerald'}` : ""}>
+                            <ReactMarkdown 
+                              remarkPlugins={[remarkGfm, remarkMath]} 
+                              rehypePlugins={[rehypeKatex]}
+                            >
+                              {cleanText}
+                            </ReactMarkdown>
+                          </div>
+                        )}
+                        {rebus && <RebusCard rebus={rebus} isDarkMode={isDarkMode} />}
+                      </>
+                    );
+                  })()}
 
                   {/* Orario e spunte di lettura stile WhatsApp */}
                   <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] select-none ${isDarkMode ? 'text-[#8696A0]' : 'text-slate-400'}`}>
