@@ -64,7 +64,7 @@ export function extractRebusFromText(text: string): {
 
 /** Disegni SVG a china in bianco e nero stile Settimana Enigmistica */
 function InkFigure({ figure }: { figure: RebusFigureId }) {
-  const stroke = "currentColor";
+  const stroke = "#0f172a";
   switch (figure) {
     case "re":
       return (
@@ -253,13 +253,21 @@ export default function RebusCard({
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
 
-  const items: RebusSceneItem[] =
+  const items: Array<RebusSceneItem & { emoji?: string }> =
     rebus.items ||
     (rebus.blocks || []).map((b) =>
-      b.type === "figure" || b.type === "icon" || b.type === "image"
+      b.type === "figure" && b.figure
         ? {
             type: "figure",
-            figure: b.figure || "re",
+            figure: b.figure,
+            overlayText: b.overlayText,
+            overlayPos: b.overlayPos,
+          }
+        : b.type === "icon" || b.type === "image"
+        ? {
+            type: "figure",
+            figure: b.figure,
+            emoji: b.emoji,
             overlayText: b.overlayText,
             overlayPos: b.overlayPos,
           }
@@ -270,7 +278,7 @@ export default function RebusCard({
     <div
       className={`my-2.5 rounded-xl border-2 p-3 shadow-md select-none font-serif ${
         isDarkMode
-          ? "bg-[#141C22] border-slate-500 text-slate-100"
+          ? "bg-[#1C242B] border-slate-400 text-slate-100"
           : "bg-[#FCFAF2] border-slate-900 text-slate-900"
       }`}
     >
@@ -281,42 +289,28 @@ export default function RebusCard({
         </span>
       </div>
 
-      {/* Vignetta unica a china in bianco e nero */}
-      <div
-        className={`relative border-2 px-3 py-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 overflow-hidden ${
-          isDarkMode
-            ? "bg-[#0E1419] border-slate-400 text-slate-100"
-            : "bg-white border-slate-900 text-slate-900"
-        }`}
-      >
+      {/* Vignetta unica a china su carta bianca nitida (sempre bianca anche in dark mode!) */}
+      <div className="relative border-2 border-slate-900 bg-white text-slate-950 px-3 py-5 flex flex-wrap items-center justify-center gap-3 sm:gap-4 overflow-hidden rounded-sm">
         {/* Linea d'orizzonte di sfondo stile vignetta a china */}
-        <div
-          className={`absolute left-0 right-0 bottom-7 h-px pointer-events-none ${
-            isDarkMode ? "bg-slate-700" : "bg-slate-300"
-          }`}
-        />
+        <div className="absolute left-0 right-0 bottom-7 h-px pointer-events-none bg-slate-300" />
 
         {items.map((item, idx) => {
-          if (item.type === "figure" && item.figure) {
+          if (item.type === "figure") {
             return (
               <div
                 key={idx}
                 className="relative z-10 flex flex-col items-center justify-center px-1"
               >
                 {item.overlayText && (
-                  <span
-                    className={`font-serif font-black text-2xl sm:text-3xl leading-none tracking-wider px-1 rounded ${
-                      item.overlayPos === "top" ? "-mb-2 z-20" : "my-0"
-                    } ${
-                      isDarkMode
-                        ? "text-white bg-[#0E1419]/80"
-                        : "text-slate-950 bg-white/85"
-                    }`}
-                  >
+                  <span className="font-serif font-black text-2xl sm:text-3xl leading-none tracking-wider px-1 rounded -mb-2 z-20 text-slate-950 bg-white/90">
                     {item.overlayText}
                   </span>
                 )}
-                <InkFigure figure={item.figure} />
+                {item.figure ? (
+                  <InkFigure figure={item.figure} />
+                ) : (
+                  <span className="text-5xl leading-none">{item.emoji || "❓"}</span>
+                )}
               </div>
             );
           }
@@ -324,9 +318,7 @@ export default function RebusCard({
           return (
             <span
               key={idx}
-              className={`relative z-10 font-serif font-black text-2xl sm:text-3xl tracking-wider uppercase px-1 ${
-                isDarkMode ? "text-slate-100" : "text-slate-950"
-              }`}
+              className="relative z-10 font-serif font-black text-2xl sm:text-3xl tracking-wider uppercase px-1 text-slate-950"
             >
               {item.text}
             </span>

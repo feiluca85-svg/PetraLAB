@@ -227,6 +227,12 @@ REGOLE FONDAMENTALI:
 ];
 
 export function buildTutorPrompt(tutor: Tutor, memory?: SubjectMemory): string {
+  // Per Leo (Enigmista), usa sempre il prompt ufficiale aggiornato con i rebus verificati e senza domande scolastiche su voti/verifiche
+  if (tutor.id === "enigmista") {
+    const officialEnigmista = TUTORS.find((t) => t.id === "enigmista");
+    return officialEnigmista ? officialEnigmista.prompt : tutor.prompt;
+  }
+
   let fullPrompt = `${tutor.prompt}\n\n`;
   fullPrompt += `COMPORTAMENTO PROATTIVO, EMPATICO E MEMORIA DELLO STUDENTE:\n`;
   fullPrompt += `1. INTERESSATI SINCERAMENTE: All'inizio della conversazione (o quando pertinente), chiedi con affetto come sta andando la materia a scuola, se ha fatto verifiche, se le hanno restituito voti o come sono andate le ultime interrogazioni.\n`;
