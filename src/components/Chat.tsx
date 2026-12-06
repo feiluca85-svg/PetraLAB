@@ -454,6 +454,11 @@ export default function Chat({
   
   const [selectedTutor, setSelectedTutor] = useState<Tutor | null>(null);
   const [chatsByTutor, setChatsByTutor] = useState<Record<string, SubjectChatData>>({});
+  const chatsByTutorRef = useRef<Record<string, SubjectChatData>>({});
+  useEffect(() => {
+    chatsByTutorRef.current = chatsByTutor;
+  }, [chatsByTutor]);
+  const pendingSendTutorRef = useRef<Record<string, number>>({});
   const [subjectsMemory, setSubjectsMemory] = useState<Record<string, SubjectMemory>>({});
   const [showGradesModal, setShowGradesModal] = useState(false);
   const [showPlannerModal, setShowPlannerModal] = useState(false);
@@ -1153,7 +1158,23 @@ export default function Chat({
           setUserHabits(data.userHabits);
         }
         if (data.chatsByTutor) {
-          setChatsByTutor(data.chatsByTutor);
+          setChatsByTutor((prev) => {
+            const incoming = data.chatsByTutor as Record<string, SubjectChatData>;
+            const merged: Record<string, SubjectChatData> = { ...incoming };
+            Object.keys(prev).forEach((tId) => {
+              const localChat = prev[tId];
+              const remoteChat = incoming[tId];
+              const isPendingSend = Boolean(pendingSendTutorRef.current[tId]);
+              const localTime = localChat?.lastUpdatedTimestamp || 0;
+              const remoteTime = remoteChat?.lastUpdatedTimestamp || 0;
+              const localLen = localChat?.messages?.length || 0;
+              const remoteLen = remoteChat?.messages?.length || 0;
+              if (isPendingSend || (localTime > remoteTime && localLen >= remoteLen)) {
+                merged[tId] = localChat;
+              }
+            });
+            return merged;
+          });
         }
         if (data.proactiveLog) {
           setProactiveLog(data.proactiveLog);
@@ -1762,12 +1783,14 @@ export default function Chat({
       { role: "user", text: userText, imageUrl: localImageUrl, time: nowTime, date: nowDate, timestamp: nowTimestamp }
     ];
 
-    // Aggiorna stato locale
-    const updatedChats = {
-      ...chatsByTutor,
+    // Proteggi questa chat da sovrascritture onSnapshot finché l'invio e il salvataggio non sono completati
+    pendingSendTutorRef.current[tutorId] = nowTimestamp;
+
+    // Aggiorna stato locale usando la forma funzionale (evita closure vecchie)
+    setChatsByTutor((prev) => ({
+      ...prev,
       [tutorId]: { messages: newMessages, lastUpdated: nowTime, lastUpdatedDate: nowDate, lastUpdatedTimestamp: nowTimestamp }
-    };
-    setChatsByTutor(updatedChats);
+    }));
 
     const history: Content[] = [];
     prevMsgs.forEach(m => {
@@ -1797,112 +1820,144 @@ export default function Chat({
       response = { success: false, error: "Si è verificato un errore critico di connessione con l'AI." };
     }
     
-    if (response.success && response.text) {
-      const replyTime = getCurrentTime();
-      const replyDate = getCurrentDate();
-      const replyTimestamp = Date.now();
-      const finalMsgs: UIMessage[] = [
-        ...newMessages, 
-        { 
-          role: "model", 
-          text: response.text, 
-          bookPageInfo: response.bookPageInfo,
-          time: replyTime, 
-          date: replyDate, 
-          timestamp: replyTimestamp 
-        }
-      ];
-      
-      const finalChats = {
-        ...chatsByTutor,
-        [tutorId]: { messages: finalMsgs, lastUpdated: replyTime, lastUpdatedDate: replyDate, lastUpdatedTimestamp: replyTimestamp }
-      };
-      setChatsByTutor(finalChats);
-      awardXP(10);
-      
-      // Se c'è un voto o una lacuna intercettata dall'IA, aggiorna la memoria
-      let updatedMemMap = { ...subjectsMemory };
-      if (response.trackData) {
-        const existingMem: SubjectMemory = subjectsMemory[tutorId] || { grades: [], weaknesses: [] };
-        const updatedGrades = [...(existingMem.grades || [])];
-        const updatedWeaknesses = [...(existingMem.weaknesses || [])];
-
-        if (response.trackData.grade) {
-          const dateStr = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
-          updatedGrades.push({
-            grade: response.trackData.grade,
-            topic: response.trackData.topic || "Verifica recente",
-            date: dateStr
-          });
-        }
-
-        if (response.trackData.weakness && !updatedWeaknesses.includes(response.trackData.weakness)) {
-          updatedWeaknesses.push(response.trackData.weakness);
-        }
-
-        updatedMemMap = {
-          ...subjectsMemory,
-          [tutorId]: {
-            ...existingMem,
-            grades: updatedGrades,
-            weaknesses: updatedWeaknesses,
-            lastTopic: response.trackData.topic || existingMem.lastTopic || ""
+    try {
+      if (response.success && response.text) {
+        const replyTime = getCurrentTime();
+        const replyDate = getCurrentDate();
+        const replyTimestamp = Date.now();
+        const finalMsgs: UIMessage[] = [
+          ...newMessages, 
+          { 
+            role: "model", 
+            text: response.text, 
+            bookPageInfo: response.bookPageInfo,
+            time: replyTime, 
+            date: replyDate, 
+            timestamp: replyTimestamp 
           }
+        ];
+
+        const updatedTutorChat: SubjectChatData = {
+          messages: finalMsgs,
+          lastUpdated: replyTime,
+          lastUpdatedDate: replyDate,
+          lastUpdatedTimestamp: replyTimestamp
         };
-        setSubjectsMemory(updatedMemMap);
-      }
 
-      // Salva sia le chat separate per tutor sia la memoria su Firestore
-      const userRef = doc(db, "petralab_users", "studente_demo");
-      
-      // Crea una copia sicura senza i base64 pesanti per non bloccare Firestore
-      const safeChats: any = JSON.parse(JSON.stringify(finalChats));
-      Object.keys(safeChats).forEach(tid => {
-        const msgs = safeChats[tid].messages;
-        safeChats[tid].lastUpdatedTimestamp = finalChats[tid]?.lastUpdatedTimestamp || null;
-        safeChats[tid].lastUpdatedDate = finalChats[tid]?.lastUpdatedDate || null;
-        safeChats[tid].messages = msgs.map((m: any, mIdx: number) => {
-          let img = m.imageUrl;
-          if (mIdx === msgs.length - 2 && thumbForDb && tid === tutorId) {
-            img = thumbForDb;
+        const finalChats: Record<string, SubjectChatData> = {
+          ...chatsByTutorRef.current,
+          [tutorId]: updatedTutorChat
+        };
+        chatsByTutorRef.current = finalChats;
+        setChatsByTutor((prev) => ({
+          ...prev,
+          [tutorId]: updatedTutorChat
+        }));
+        awardXP(10);
+
+        // Segna subito come letto se l'utente è nella chat attiva
+        const updatedReadTimestamps = { ...lastReadTimestamps, [tutorId]: replyTimestamp };
+        setLastReadTimestamps(updatedReadTimestamps);
+        
+        // Se c'è un voto o una lacuna intercettata dall'IA, aggiorna la memoria
+        let updatedMemMap = { ...subjectsMemory };
+        if (response.trackData) {
+          const existingMem: SubjectMemory = subjectsMemory[tutorId] || { grades: [], weaknesses: [] };
+          const updatedGrades = [...(existingMem.grades || [])];
+          const updatedWeaknesses = [...(existingMem.weaknesses || [])];
+
+          if (response.trackData.grade) {
+            const dateStr = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+            updatedGrades.push({
+              grade: response.trackData.grade,
+              topic: response.trackData.topic || "Verifica recente",
+              date: dateStr
+            });
           }
-          return {
-            role: m.role,
-            text: m.text,
-            time: m.time || null,
-            date: m.date || null,
-            timestamp: m.timestamp || null,
-            bookPageInfo: m.bookPageInfo || null,
-            imageUrl: img && (img.startsWith("http") || (img.startsWith("data:image") && img.length < 80000)) ? img : null
-          };
-        });
-      });
 
-      setDoc(userRef, { 
-        chatsByTutor: safeChats,
-        subjectsMemory: updatedMemMap,
-        chatHistory: finalMsgs.slice(-20).map(m => ({ role: m.role, text: m.text }))
-      }, { merge: true }).catch(console.error);
-      
-      if (wasVoiceInputRef.current) {
-        speakText(response.text, `msg_${replyTimestamp}`);
-        wasVoiceInputRef.current = false;
+          if (response.trackData.weakness && !updatedWeaknesses.includes(response.trackData.weakness)) {
+            updatedWeaknesses.push(response.trackData.weakness);
+          }
+
+          updatedMemMap = {
+            ...subjectsMemory,
+            [tutorId]: {
+              ...existingMem,
+              grades: updatedGrades,
+              weaknesses: updatedWeaknesses,
+              lastTopic: response.trackData.topic || existingMem.lastTopic || ""
+            }
+          };
+          setSubjectsMemory(updatedMemMap);
+        }
+
+        // Salva sia le chat separate per tutor sia la memoria su Firestore
+        const userRef = doc(db, "petralab_users", "studente_demo");
+        
+        const buildSafeChats = (stripOldImages: boolean) => {
+          const safeChats: any = JSON.parse(JSON.stringify(finalChats));
+          Object.keys(safeChats).forEach(tid => {
+            const msgs = safeChats[tid]?.messages || [];
+            safeChats[tid].lastUpdatedTimestamp = finalChats[tid]?.lastUpdatedTimestamp || null;
+            safeChats[tid].lastUpdatedDate = finalChats[tid]?.lastUpdatedDate || null;
+            safeChats[tid].messages = msgs.map((m: any, mIdx: number) => {
+              let img = m.imageUrl;
+              if (mIdx === msgs.length - 2 && thumbForDb && tid === tutorId) {
+                img = thumbForDb;
+              }
+              const allowDataImg = !stripOldImages && img && img.startsWith("data:image") && img.length < 40000;
+              return {
+                role: m.role,
+                text: m.text || "",
+                time: m.time || null,
+                date: m.date || null,
+                timestamp: m.timestamp || null,
+                bookPageInfo: m.bookPageInfo || null,
+                imageUrl: img && (img.startsWith("http") || allowDataImg) ? img : null
+              };
+            });
+          });
+          return safeChats;
+        };
+
+        try {
+          await setDoc(userRef, { 
+            chatsByTutor: buildSafeChats(false),
+            subjectsMemory: updatedMemMap,
+            lastReadTimestamps: updatedReadTimestamps,
+            chatHistory: finalMsgs.slice(-20).map(m => ({ role: m.role, text: m.text }))
+          }, { merge: true });
+        } catch (saveErr) {
+          console.warn("Salvataggio standard fallito (possibile limite 1MB), riprovo senza immagini base64:", saveErr);
+          await setDoc(userRef, { 
+            chatsByTutor: buildSafeChats(true),
+            subjectsMemory: updatedMemMap,
+            lastReadTimestamps: updatedReadTimestamps,
+            chatHistory: finalMsgs.slice(-20).map(m => ({ role: m.role, text: m.text }))
+          }, { merge: true }).catch(console.error);
+        }
+        
+        if (wasVoiceInputRef.current) {
+          speakText(response.text, `msg_${replyTimestamp}`);
+          wasVoiceInputRef.current = false;
+        }
+      } else {
+        const errTime = getCurrentTime();
+        const errDate = getCurrentDate();
+        const errTimestamp = Date.now();
+        const finalMsgs: UIMessage[] = [
+          ...newMessages, 
+          { role: "model", text: response.error || "Errore di connessione.", time: errTime, date: errDate, timestamp: errTimestamp }
+        ];
+        setChatsByTutor((prev) => ({
+          ...prev,
+          [tutorId]: { messages: finalMsgs, lastUpdated: errTime, lastUpdatedDate: errDate, lastUpdatedTimestamp: errTimestamp }
+        }));
       }
-    } else {
-      const errTime = getCurrentTime();
-      const errDate = getCurrentDate();
-      const errTimestamp = Date.now();
-      const finalMsgs: UIMessage[] = [
-        ...newMessages, 
-        { role: "model", text: response.error || "Errore di connessione.", time: errTime, date: errDate, timestamp: errTimestamp }
-      ];
-      setChatsByTutor({
-        ...chatsByTutor,
-        [tutorId]: { messages: finalMsgs, lastUpdated: errTime, lastUpdatedDate: errDate, lastUpdatedTimestamp: errTimestamp }
-      });
+    } finally {
+      delete pendingSendTutorRef.current[tutorId];
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   };
 
   const handleSend = () => {
