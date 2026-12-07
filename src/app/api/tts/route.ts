@@ -54,24 +54,48 @@ function cleanTextForSpeech(text: string, isEnglish: boolean = false): string {
   return clean;
 }
 
-// Fallback server-side su Google Translate TTS (funziona ovunque senza credenziali)
+// Fallback server-side su Google Translate TTS con chunking automatico per messaggi lunghi
 async function fetchGoogleTTSFallback(text: string, lang: string = "it"): Promise<Buffer> {
-  const shortText = text.slice(0, 200);
   const langCode = lang.startsWith("en") ? "en" : lang.startsWith("fr") ? "fr" : "it";
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(shortText)}&tl=${langCode}&client=tw-ob`;
-  
-  const res = await fetch(url, {
-    headers: {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    },
-  });
 
-  if (!res.ok) {
-    throw new Error(`Google TTS fallback error ${res.status}`);
+  // Suddividi il testo in chunk <= 180 caratteri rispettando punteggiatura e spazi
+  const chunks: string[] = [];
+  let remaining = text.trim();
+  while (remaining.length > 0) {
+    if (remaining.length <= 180) {
+      chunks.push(remaining);
+      break;
+    }
+    let splitIdx = -1;
+    for (const sep of [". ", "! ", "? ", "; ", ", ", " "]) {
+      const idx = remaining.lastIndexOf(sep, 180);
+      if (idx > 60) {
+        splitIdx = idx + sep.length;
+        break;
+      }
+    }
+    if (splitIdx === -1) splitIdx = 180;
+    chunks.push(remaining.slice(0, splitIdx).trim());
+    remaining = remaining.slice(splitIdx).trim();
   }
 
-  const arrayBuf = await res.arrayBuffer();
-  return Buffer.from(arrayBuf);
+  const buffers = await Promise.all(
+    chunks.slice(0, 12).map(async (chunkText) => {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(chunkText)}&tl=${langCode}&client=tw-ob`;
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        },
+      });
+      if (!res.ok) {
+        throw new Error(`Google TTS fallback error ${res.status}`);
+      }
+      const arrayBuf = await res.arrayBuffer();
+      return Buffer.from(arrayBuf);
+    })
+  );
+
+  return Buffer.concat(buffers);
 }
 
 function formatEdgeRate(rateInput?: any): string {
@@ -129,7 +153,7 @@ export async function POST(req: NextRequest) {
 
     let audioBuffer: Buffer | null = null;
 
-    // 1. Prova primaria: Microsoft Edge Neural TTS
+    // 1. Prova primaria: Microsoft Edge Neural TTS (con timeout breve per non bloccare mobile)
     try {
       const { EdgeTTS } = await import("node-edge-tts");
       const [voiceName, pitchVal] = (targetVoice || "").split(":");
@@ -140,16 +164,21 @@ export async function POST(req: NextRequest) {
         outputFormat: "audio-24khz-48kbitrate-mono-mp3",
       });
 
-      const chunks: Buffer[] = [];
-      for await (const chunk of tts.streamAudio(clean)) {
-        if (Buffer.isBuffer(chunk)) {
-          chunks.push(chunk);
+      const edgeAudioPromise = (async () => {
+        const chunks: Buffer[] = [];
+        for await (const chunk of tts.streamAudio(clean)) {
+          if (Buffer.isBuffer(chunk)) {
+            chunks.push(chunk);
+          }
         }
-      }
+        return chunks.length > 0 ? Buffer.concat(chunks) : null;
+      })();
 
-      if (chunks.length > 0) {
-        audioBuffer = Buffer.concat(chunks);
-      }
+      const timeoutPromise = new Promise<null>((_, reject) =>
+        setTimeout(() => reject(new Error("EdgeTTS timeout")), 2500)
+      );
+
+      audioBuffer = await Promise.race([edgeAudioPromise, timeoutPromise]);
     } catch (edgeErr: any) {
       console.warn("EdgeTTS error in serverless, invoking fallback:", edgeErr?.message);
     }

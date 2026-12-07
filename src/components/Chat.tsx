@@ -1586,12 +1586,16 @@ export default function Chat({
 
     stopAudio();
 
-    const cleanText = cleanTextForAudio(text);
+    const cleanText = cleanTextForAudio(text.replace(/\[REBUS\][\s\S]*?\[\/REBUS\]/gi, ""));
     if (!cleanText) return;
 
     if (messageId) {
       setIsLoadingAudioId(messageId);
     }
+
+    // Crea l'istanza Audio sincronicamente dentro il gesto utente (necessario per iOS/Android autoplay policy)
+    const audio = new Audio();
+    audioPlayerRef.current = audio;
 
     try {
       const response = await fetch("/api/tts", {
@@ -1613,8 +1617,8 @@ export default function Chat({
 
       const blob = await response.blob();
       const audioUrl = URL.createObjectURL(blob);
-      const audio = new Audio(audioUrl);
-      audioPlayerRef.current = audio;
+      audio.src = audioUrl;
+      audio.playbackRate = voiceSpeed;
 
       if (messageId) {
         setIsLoadingAudioId(null);
