@@ -10,10 +10,12 @@ import { getProgressiveTraining } from "@/lib/calendarUtils";
 const FALLBACK_MODELS = [
   "gemini-3.5-flash-lite", // 500 RPD
   "gemini-3.1-flash-lite", // 500 RPD
+  "gemini-2.5-flash-lite",
   "gemini-3.8-flash",      // 20 RPD
   "gemini-3.7-flash",      // 20 RPD
   "gemini-3.6-flash",      // 20 RPD
-  "gemini-3.5-flash"       // 20 RPD
+  "gemini-3.5-flash",      // 20 RPD
+  "gemini-2.5-flash"
 ];
 
 export async function sendMessage(
@@ -201,7 +203,16 @@ Osserva con grandissima attenzione il testo, i paragrafi, le cartine, i grafici 
         const msg = err?.message || String(err);
         console.error(`Gemini Error on ${modelName}:`, msg);
         
-        if (msg.includes("429") || msg.includes("exceeded your current quota") || msg.includes("403") || msg.includes("404")) {
+        if (
+          msg.includes("429") ||
+          msg.includes("exceeded your current quota") ||
+          msg.includes("403") ||
+          msg.includes("404") ||
+          msg.includes("503") ||
+          msg.includes("high demand") ||
+          msg.includes("overloaded") ||
+          msg.includes("500")
+        ) {
           continue; 
         }
         break;
