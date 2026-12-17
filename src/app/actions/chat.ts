@@ -291,8 +291,10 @@ REGOLE CRUCIALI PER LE MATERIE E I COMPITI:
 6. Usa "Prossima lezione" SOLO E SOLTANTO se nello screenshot è esplicitamente scritto "Prossima lezione" o se non c'è assolutamente alcun giorno/data specificato in tutta la schermata.
 
 REGOLE PER I VOTI:
-- NON SALTARE NESSUN VOTO! Se per la stessa materia (es. Tecnologia, Matematica, Italiano) ci sono 2 o più voti nello screenshot (anche con lo stesso punteggio o nella stessa data), estraili TUTTI come elementi separati in "gradesItems".
-- Se vedi voti o valutazioni (es. "7½" diventa "7.5", "8-", "6+"), inseriscili in "gradesItems".
+- NON SALTARE NESSUN VOTO REALE! Esamina tutte le righe, i riquadri e le sezioni dello screenshot (es. se una materia come Inglese mostra 3 voti in elenco o in più caselle, estraili TUTTI E 3 come elementi separati in "gradesItems").
+- IGNORA ASSOLUTAMENTE simboli segnaposto o medie non calcolate come "*" (asterisco), "-", "--", "N.C.", "N.V.", "Assente" o celle vuote: un asterisco "*" NON è mai un voto e non va MAI inserito in "gradesItems"!
+- Se vedi una riga riassuntiva con "*" e sotto i singoli voti reali (es. 7, 8, 6.5), estrai SOLO i singoli voti reali e ignora l'asterisco "*".
+- Inserisci in "gradesItems" SOLO voti numerici (es. "7½" diventa "7.5", "8-", "6+", "7", "9.5") o giudizi scolastici validi (es. "Ottimo", "Distinto", "Buono", "Sufficiente").
 - DESCRIZIONE DEL VOTO ("topic"): Estrai SEMPRE la descrizione completa, l'argomento, la nota del docente o il tipo di prova (es. "Scritto - Proiezioni ortogonali", "Orale - Il Risorgimento", "Tavola 3", "Pratico"). NON lasciare "topic" vuoto o generico se nell'immagine c'è un testo descrittivo associato al voto!
 
 Rispondi ESATTAMENTE E SOLO con un JSON valido con questa struttura (nessun blocco markdown):
@@ -337,7 +339,16 @@ Rispondi ESATTAMENTE E SOLO con un JSON valido con questa struttura (nessun bloc
         const msg = err?.message || String(err);
         console.warn(`Fallback in parseNuvola (${modelName}):`, msg);
         
-        if (msg.includes("429") || msg.includes("exceeded") || msg.includes("403") || msg.includes("404") || msg.includes("503")) {
+        if (
+          msg.includes("429") ||
+          msg.includes("exceeded") ||
+          msg.includes("403") ||
+          msg.includes("404") ||
+          msg.includes("503") ||
+          msg.includes("high demand") ||
+          msg.includes("overloaded") ||
+          msg.includes("500")
+        ) {
           continue; 
         }
         break;
@@ -394,7 +405,28 @@ Rispondi ESATTAMENTE E SOLO con un JSON valido con questa struttura (nessun bloc
           isCompleted: false
         };
       });
-      return { success: true, items, gradesItems: data.gradesItems || [] };
+      const VALID_TEXT_GRADES = [
+        "ottimo",
+        "distinto",
+        "buono",
+        "discreto",
+        "sufficiente",
+        "insufficiente",
+        "gravemente insufficiente",
+      ];
+      const validGrades = (Array.isArray(data.gradesItems) ? data.gradesItems : [])
+        .map((g: any) => ({
+          ...g,
+          grade: String(g?.grade ?? "").replace(/½/g, ".5").trim(),
+        }))
+        .filter((g: any) => {
+          const val = g.grade;
+          if (!val || /^[\*\-\–\—\.\s]+$/.test(val)) return false;
+          if (/\d/.test(val)) return true;
+          return VALID_TEXT_GRADES.includes(val.toLowerCase());
+        });
+
+      return { success: true, items, gradesItems: validGrades };
     } catch (parseErr) {
       console.error("Failed to parse JSON from Gemini", text);
       return { success: false, error: "L'IA non è riuscita a estrarre i dati. Risposta grezza: " + text.substring(0, 100) };
