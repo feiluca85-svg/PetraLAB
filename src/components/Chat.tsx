@@ -2614,6 +2614,8 @@ export default function Chat({
                      const mem = data as any;
                      if (mem.grades && Array.isArray(mem.grades) && mem.grades.length > 0) {
                         mem.grades.forEach((g: any, gOriginalIdx: number) => {
+                           const rawGradeVal = String(g?.grade ?? "").trim();
+                           if (!rawGradeVal || /^[\*\-\–\—\.\s]+$/.test(rawGradeVal)) return;
                            let subjectName = subjectOrId;
                            const foundTutor = tutors.find(t => t.id === subjectOrId);
                            if (foundTutor) {
