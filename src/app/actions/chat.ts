@@ -291,11 +291,14 @@ REGOLE CRUCIALI PER LE MATERIE E I COMPITI:
 6. Usa "Prossima lezione" SOLO E SOLTANTO se nello screenshot è esplicitamente scritto "Prossima lezione" o se non c'è assolutamente alcun giorno/data specificato in tutta la schermata.
 
 REGOLE PER I VOTI:
-- NON SALTARE NESSUN VOTO REALE! Esamina tutte le righe, i riquadri e le sezioni dello screenshot (es. se una materia come Inglese mostra 3 voti in elenco o in più caselle, estraili TUTTI E 3 come elementi separati in "gradesItems").
-- IGNORA ASSOLUTAMENTE simboli segnaposto o medie non calcolate come "*" (asterisco), "-", "--", "N.C.", "N.V.", "Assente" o celle vuote: un asterisco "*" NON è mai un voto e non va MAI inserito in "gradesItems"!
-- Se vedi una riga riassuntiva con "*" e sotto i singoli voti reali (es. 7, 8, 6.5), estrai SOLO i singoli voti reali e ignora l'asterisco "*".
-- Inserisci in "gradesItems" SOLO voti numerici (es. "7½" diventa "7.5", "8-", "6+", "7", "9.5") o giudizi scolastici validi (es. "Ottimo", "Distinto", "Buono", "Sufficiente").
-- DESCRIZIONE DEL VOTO ("topic"): Estrai SEMPRE la descrizione completa, l'argomento, la nota del docente o il tipo di prova (es. "Scritto - Proiezioni ortogonali", "Orale - Il Risorgimento", "Tavola 3", "Pratico"). NON lasciare "topic" vuoto o generico se nell'immagine c'è un testo descrittivo associato al voto!
+- NON SALTARE NESSUN VOTO REALE! Esamina tutte le righe, i riquadri e le sezioni dello screenshot (es. se una materia come Inglese mostra 3 voti in elenco, in più caselle o nella sezione "Obiettivi", estraili TUTTI E 3 come elementi separati in "gradesItems").
+- SCHERMATA "Dettaglio voto" CON SEZIONE "Obiettivi" (MOLTO IMPORTANTE):
+  Se in alto sotto la materia vedi un asterisco "*" al posto del voto e in basso c'è la sezione "Obiettivi" con più righe e un voto numerico sulla destra di ogni riga (es. "Comprensione orale (Listening) -> 4", "Riflessione sulla lingua (Grammar/Vocabulary) -> 7", "Comprensione scritta (Reading) -> 4"):
+  -> DEVI estrarre OGNI SINGOLO OBIETTIVO come un elemento separato in "gradesItems"!
+  -> Metti il voto numerico a destra nel campo "grade" (es. "4", "7", "4"), il nome dell'obiettivo nel campo "topic" (es. "Comprensione orale (Listening)"), la materia in alto nel campo "subject" (es. "Inglese") e la data in alto (convertita in "YYYY-MM-DD") nel campo "date"!
+- IGNORA ASSOLUTAMENTE l'asterisco "*" in alto (o qualsiasi "-", "--", "N.C.", "N.V.", "Assente"): l'asterisco "*" NON è mai un voto e non va MAI inserito in "gradesItems"!
+- Inserisci in "gradesItems" SOLO voti numerici (es. "7½" diventa "7.5", "8-", "6+", "4", "7", "9.5") o giudizi scolastici validi (es. "Ottimo", "Distinto", "Buono", "Sufficiente").
+- DESCRIZIONE DEL VOTO ("topic"): Estrai SEMPRE la descrizione completa, l'obiettivo, l'argomento, la nota del docente o il tipo di prova. NON lasciare "topic" vuoto o generico se nell'immagine c'è un testo descrittivo associato al voto!
 
 Rispondi ESATTAMENTE E SOLO con un JSON valido con questa struttura (nessun blocco markdown):
 {
